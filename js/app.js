@@ -1,0 +1,38 @@
+const STORAGE='doaGestaoBootstrap';
+const seed={donors:[{id:1,name:'Maria Silva',phone:'(67) 99999-1111',email:'maria@email.com'},{id:2,name:'João Santos',phone:'(67) 98888-2222',email:'joao@email.com'},{id:3,name:'Ana Oliveira',phone:'(67) 97777-3333',email:'ana@email.com'}],donations:[{id:1,item:'Camisetas',category:'Roupas',quantity:25,condition:'Bom estado',donor:'Maria Silva',date:'2026-08-08',notes:''},{id:2,item:'Tênis',category:'Calçados',quantity:8,condition:'Bom estado',donor:'João Santos',date:'2026-08-09',notes:''},{id:3,item:'Brinquedos diversos',category:'Brinquedos',quantity:14,condition:'Usado',donor:'Ana Oliveira',date:'2026-08-10',notes:''},{id:4,item:'Micro-ondas',category:'Eletrodomésticos',quantity:2,condition:'Bom estado',donor:'Maria Silva',date:'2026-08-11',notes:''}],movements:[{id:1,type:'Entrada',item:'Camisetas',quantity:25,date:'2026-08-08',responsible:'Administrador'},{id:2,type:'Entrada',item:'Tênis',quantity:8,date:'2026-08-09',responsible:'Administrador'},{id:3,type:'Saída',item:'Camisetas',quantity:5,date:'2026-08-10',responsible:'Administrador'},{id:4,type:'Entrada',item:'Brinquedos diversos',quantity:14,date:'2026-08-10',responsible:'Administrador'},{id:5,type:'Entrada',item:'Micro-ondas',quantity:2,date:'2026-08-11',responsible:'Administrador'}]};
+let data=JSON.parse(localStorage.getItem(STORAGE)||'null')||seed;
+const save=()=>localStorage.setItem(STORAGE,JSON.stringify(data));
+const esc=s=>String(s??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[m]));
+const fmtDate=d=>new Date(d+'T12:00:00').toLocaleDateString('pt-BR');
+function stock(){const m={};data.donations.forEach(d=>m[d.item]=(m[d.item]||0)+Number(d.quantity));data.movements.filter(x=>x.type==='Saída').forEach(x=>m[x.item]=(m[x.item]||0)-Number(x.quantity));return Object.entries(m).filter(([,q])=>q>0).map(([item,quantity])=>({item,quantity}))}
+function table(headers,rows){return `<table class="table table-hover align-middle"><thead><tr>${headers.map(h=>`<th scope="col">${h}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${r.map(c=>`<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table>`}
+function empty(){return '<div class="empty">Nenhum registro encontrado.</div>'}
+function renderAll(){renderDashboard();renderDonations();renderStock();renderDonors();renderMovements()}
+function renderDashboard(){
+ document.getElementById('statStock').textContent=stock().reduce((s,x)=>s+x.quantity,0);document.getElementById('statDonations').textContent=data.donations.length;document.getElementById('statDonors').textContent=data.donors.length;document.getElementById('statExits').textContent=data.movements.filter(x=>x.type==='Saída').length;
+ const rows=[...data.donations].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,5);document.getElementById('recentDonations').innerHTML=rows.length?table(['Item','Categoria','Qtd.','Data'],rows.map(d=>[esc(d.item),esc(d.category),d.quantity,fmtDate(d.date)])):empty();
+ const cats={};data.donations.forEach(d=>cats[d.category]=(cats[d.category]||0)+Number(d.quantity));const max=Math.max(...Object.values(cats),1);
+ document.getElementById('categoryChart').innerHTML=Object.entries(cats).map(([c,q])=>`<div class="bar-row"><div class="bar-label"><span>${esc(c)}</span><strong>${q}</strong></div><div class="bar-track"><div class="bar-fill" style="width:${q/max*100}%"></div></div></div>`).join('')||empty();
+}
+function renderDonations(filter=''){const q=filter.toLowerCase();const rows=data.donations.filter(d=>(d.item+' '+d.donor+' '+d.category).toLowerCase().includes(q)).sort((a,b)=>b.date.localeCompare(a.date));document.getElementById('donationsTable').innerHTML=rows.length?table(['Item','Categoria','Quantidade','Condição','Doador','Data'],rows.map(d=>[esc(d.item),esc(d.category),d.quantity,`<span class="badge text-bg-light">${esc(d.condition)}</span>`,esc(d.donor),fmtDate(d.date)])):empty()}
+function renderStock(){const rows=stock();document.getElementById('stockTable').innerHTML=rows.length?table(['Item','Quantidade disponível','Situação'],rows.map(x=>[esc(x.item),x.quantity,'<span class="badge text-bg-success">Disponível</span>'])):empty()}
+function renderDonors(){document.getElementById('donorsTable').innerHTML=data.donors.length?table(['Nome','Telefone','E-mail'],data.donors.map(d=>[esc(d.name),esc(d.phone)||'—',esc(d.email)||'—'])):empty()}
+function renderMovements(){const rows=[...data.movements].sort((a,b)=>b.date.localeCompare(a.date));document.getElementById('movementsTable').innerHTML=rows.length?table(['Tipo','Item','Quantidade','Data','Responsável'],rows.map(m=>[m.type==='Entrada'?'<span class="badge text-bg-success">Entrada</span>':'<span class="badge text-bg-warning">Saída</span>',esc(m.item),m.quantity,fmtDate(m.date),esc(m.responsible)])):empty()}
+function navigate(page){
+ document.querySelectorAll('.page').forEach(x=>x.classList.add('d-none'));document.getElementById(page+'Page').classList.remove('d-none');
+ document.querySelectorAll('[data-page]').forEach(x=>x.classList.toggle('active',x.dataset.page===page));
+ document.getElementById('pageTitle').textContent={dashboard:'Dashboard',doacoes:'Doações',estoque:'Estoque',doadores:'Doadores',movimentacoes:'Movimentações'}[page];
+ location.hash=page;
+}
+function showToast(msg){document.getElementById('toastMessage').textContent=msg;bootstrap.Toast.getOrCreateInstance(document.querySelector('#toast .toast')).show()}
+function openDonation(){bootstrap.Modal.getOrCreateInstance(document.getElementById('donationModal')).show()}
+function openDonor(){bootstrap.Modal.getOrCreateInstance(document.getElementById('donorModal')).show()}
+document.querySelectorAll('[data-page]').forEach(a=>a.addEventListener('click',e=>{e.preventDefault();navigate(a.dataset.page);const off=document.getElementById('mobileMenu');if(off.classList.contains('show'))bootstrap.Offcanvas.getOrCreateInstance(off).hide()}));
+document.querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=>navigate(b.dataset.go)));
+['quickDonation','dashboardDonation','newDonationBtn'].forEach(id=>document.getElementById(id).addEventListener('click',openDonation));
+document.getElementById('newDonorBtn').addEventListener('click',openDonor);
+document.getElementById('donationSearch').addEventListener('input',e=>renderDonations(e.target.value));
+document.getElementById('donationForm').addEventListener('submit',e=>{e.preventDefault();const f=new FormData(e.target),d=Object.fromEntries(f.entries());d.id=Date.now();d.quantity=Number(d.quantity);data.donations.push(d);data.movements.push({id:Date.now()+1,type:'Entrada',item:d.item,quantity:d.quantity,date:d.date,responsible:'Administrador'});save();renderAll();e.target.reset();document.getElementById('date').value=new Date().toISOString().slice(0,10);bootstrap.Modal.getOrCreateInstance(document.getElementById('donationModal')).hide();showToast('Doação cadastrada com sucesso!');navigate('doacoes')});
+document.getElementById('donorForm').addEventListener('submit',e=>{e.preventDefault();const f=new FormData(e.target),d=Object.fromEntries(f.entries());d.id=Date.now();data.donors.push(d);save();renderAll();e.target.reset();bootstrap.Modal.getOrCreateInstance(document.getElementById('donorModal')).hide();showToast('Doador cadastrado com sucesso!');navigate('doadores')});
+document.getElementById('date').value=new Date().toISOString().slice(0,10);
+const initial=location.hash.replace('#','');navigate(['dashboard','doacoes','estoque','doadores','movimentacoes'].includes(initial)?initial:'dashboard');renderAll();
