@@ -1,7 +1,5 @@
 # DoaGestão — Sistema de Gerenciamento de Doações
 
-Versão 2.0 do projeto acadêmico, agora utilizando o **framework Bootstrap 5.3**.
-
 ## Funcionalidades
 - Dashboard com indicadores;
 - Cadastro de doações;
@@ -19,13 +17,6 @@ Versão 2.0 do projeto acadêmico, agora utilizando o **framework Bootstrap 5.3*
 - JavaScript
 - Bootstrap 5.3.3
 - Git/GitHub
-
-O Bootstrap é carregado por CDN. A documentação oficial apresenta o framework como um toolkit front-end e fornece o uso por CDN, além de componentes responsivos como navbar, modal e formulários. 
-
-## Como executar
-1. Baixe ou clone o repositório.
-2. Abra `index.html` em um navegador moderno.
-3. É recomendável usar o Live Server do VS Code.
 
 ## Estrutura
 ```text
