@@ -21,12 +21,22 @@
 ## Estrutura
 ```text
 DoaGestao/
+│
 ├── index.html
+│
 ├── css/
 │   └── style.css
+│
 ├── js/
 │   └── app.js
+│
+├── database/
+│   ├── schema.sql
+│   ├── inserts.sql
+│   └── queries.sql
+│
 ├── README.md
+│
 └── .gitignore
 ```
 
